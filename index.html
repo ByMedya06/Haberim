@@ -52,6 +52,21 @@
 <dialog id="settingsDialog" class="settings-dialog">
   <div class="dialog-head"><div><div class="eyebrow">KİŞİSELLEŞTİR</div><h2>Kaynak yönetimi</h2></div><button id="closeSettings" class="icon-btn" aria-label="Kapat">×</button></div>
   <p class="dialog-intro">RSS kaynaklarını buradan ekleyebilir, etkinleştirebilir veya kaldırabilirsin. Değişiklikler bu cihazda saklanır.</p>
+  <section class="appearance-settings" aria-labelledby="appearanceTitle">
+    <div class="appearance-heading"><div><b id="appearanceTitle">Görünüm ve renkler</b><small>Uygulamanın renk düzenini seç. Tercihin bu tarayıcıda saklanır.</small></div></div>
+    <label class="theme-select-label" for="themeSelect">Renk teması
+      <select id="themeSelect">
+        <option value="night">Gece mavisi</option>
+        <option value="light">Açık tema</option>
+        <option value="graphite">Kömür siyahı</option>
+        <option value="purple">Mor gece</option>
+        <option value="emerald">Zümrüt</option>
+        <option value="rose">Bordo</option>
+        <option value="sand">Kum ve krem</option>
+      </select>
+    </label>
+    <div class="theme-swatches" aria-hidden="true"><span class="swatch sw-night"></span><span class="swatch sw-light"></span><span class="swatch sw-graphite"></span><span class="swatch sw-purple"></span><span class="swatch sw-emerald"></span><span class="swatch sw-rose"></span><span class="swatch sw-sand"></span></div>
+  </section>
   <div class="add-source">
     <label>Kaynak adı<input id="sourceName" placeholder="Örn. BBC Türkçe"></label>
     <label>RSS adresi<input id="sourceUrl" type="url" placeholder="https://.../feed.xml"></label>
