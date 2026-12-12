@@ -112,13 +112,13 @@ function isSportsNews(item){
 }
 function isExcludedContent(item){
  const category=String(item.category||"").toLocaleLowerCase("tr-TR");
- if(/magazin|3\\.?\\s*sayfa/.test(category))return true;
+ if(category.includes("magazin")||category.includes("3. sayfa"))return true;
  const text=(String(item.title||"")+" "+String(item.description||"")).toLocaleLowerCase("tr-TR");
- // Magazin: özel hayat, dedikodu ve ünlülerin ilişki gündemi; sanat/kültür haberleri tek başına elenmez.
- const magazine=/(\\bmagazin\\b|\\başkıyla görüntülendi\\b|\\başkıyla yakalandı\\b|\\başkıyla el ele\\b|\\başkıyla samimi\\b|\\başkıyla tatil\\b|\\byeni aşkı\\b|\\başk iddiası\\b|\\başk hayatı\\b|\\bözel hayatı\\b|\\bsevgilisiyle\\b|\\bsevgilisinden ayrıldı\\b|\\bsevgili oldu\\b|\\başk yaşıyor\\b|\\bboşanma iddiası\\b|\\bboşanıyor mu\\b|\\bboşandı mı\\b|\\baldatma iddiası\\b|\\bihanet iddiası\\b|\\baldattı mı\\b|\\bilişkisi ortaya çıktı\\b|\\böpüşürken görüntülendi\\b|\\bdudak dudağa\\b|\\bsosyal medya fenomeni\\b|\\binfluencer\\b)/i.test(text);
+ // Magazin: özel hayat, dedikodu ve ilişki gündemi. Sanat/kültür haberleri tek başına elenmez.
+ const magazineTerms=["magazin","aşk hayatı","aşk iddiası","yeni aşkı","sevgilisiyle","sevgilisinden ayrıldı","sevgili oldu","boşanma iddiası","boşanıyor mu","boşandı mı","aldatma iddiası","ihanet iddiası","aldattı mı","ilişkisi ortaya çıktı","öpüşürken görüntülendi","dudak dudağa","el ele görüntülendi","samimi görüntüler","tatilde görüntülendi","özel hayatı","sosyal medya fenomeni","influencer"];
  // 3. sayfa: adli vakalar, şiddet, ağır suçlar ve sansasyonel olaylar.
- const thirdPage=/(\\bcinayet\\b|\\böldürüldü\\b|\\böldürdü\\b|\\bkatledildi\\b|\\bşüpheli ölüm\\b|\\bölü bulundu\\b|\\bceset\\b|\\bcesedi\\b|\\bkavga(ya|da|sı)?\\b|\\byaralandı\\b|\\byaralılar\\b|\\bbıçaklandı\\b|\\bsilahla saldırı\\b|\\bkurşunlandı\\b|\\bgasp\\b|\\bhırsızlık\\b|\\bsoygun\\b|\\bkaçırıldı\\b|\\bkaçırma\\b|\\btecavüz\\b|\\bcinsel saldırı\\b|\\btaciz iddiası\\b|\\bintihar( etti| girişimi| teşebbüsü)?\\b|\\bzehirlen(di|me)\\b|\\buyuşturucu operasyonu\\b|\\bkaçakçılık operasyonu\\b|\\bçocuğa istismar\\b|\\baile içi şiddet\\b|\\bkadın cinayeti\\b|\\btrafik kazasında hayatını kaybetti\\b|\\bkazada öldü\\b|\\bdehşet saçtı\\b|\\bkan donduran\\b|\\bvahşet\\b|\\bkomşular arasında kavga\\b)/i.test(text);
- return magazine||thirdPage;
+ const thirdPageTerms=["cinayet","öldürüldü","öldürdü","katledildi","şüpheli ölüm","ölü bulundu","ceset","cesedi","kavga","yaralandı","yaralılar","bıçaklandı","silahla saldırı","kurşunlandı","gasp","hırsızlık","soygun","kaçırıldı","kaçırma","tecavüz","cinsel saldırı","taciz iddiası","intihar etti","intihar girişimi","intihar teşebbüsü","zehirlenme","uyuşturucu operasyonu","kaçakçılık operasyonu","çocuğa istismar","aile içi şiddet","kadın cinayeti","trafik kazasında hayatını kaybetti","kazada öldü","dehşet saçtı","kan donduran","vahşet","komşular arasında kavga"];
+ return magazineTerms.some(term=>text.includes(term))||thirdPageTerms.some(term=>text.includes(term));
 }
 function parseTurkishNumber(value){const s=String(value??"").trim().replace(/\./g,"").replace(",",".");const n=Number(s);return Number.isFinite(n)?n:null;}
 function money(value){return value==null?"—":new Intl.NumberFormat("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value)+" ₺";}
