@@ -147,7 +147,7 @@ async function refreshMarkets(){
  const jobs=await Promise.allSettled([
   fetchMarketJson("https://static.altinkaynak.com/public/Gold"),
   fetchMarketJson("https://static.altinkaynak.com/public/Currency"),
-  fetchMarketText("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU")
+  fetchMarketJson("https://croncopia.com/api/energy/brent_crude.json")
  ]);
  const asArray=data=>Array.isArray(data)?data:(Array.isArray(data?.data)?data.data:(Array.isArray(data?.result)?data.result:Object.values(data||{}).filter(x=>x&&typeof x==="object")));
  let gold=jobs[0].status==="fulfilled"?asArray(jobs[0].value):[];
@@ -168,14 +168,13 @@ async function refreshMarkets(){
  displayMarket(usd,"usdPrice",jobs[1],"Dolar",fallback?.kurlar?.USD?.satis);
  displayMarket(eur,"eurPrice",jobs[1],"Euro",fallback?.kurlar?.EUR?.satis);
  if(jobs[2].status==="fulfilled"){
-  const rows=jobs[2].value.trim().split(/\r?\n/);let latest=null;
-  for(let i=rows.length-1;i>0;i--){
-   const parts=rows[i].split(",");
-   const price=Number(parts[1]);
-   if(parts[0]&&parts[1]&&parts[1]!=="."&&Number.isFinite(price)){latest={date:parts[0],price};break;}
-  }
-  if(latest)setMarketValue("brentPrice",new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(latest.price)+" / varil","EIA günlük spot · "+new Date(latest.date+"T12:00:00").toLocaleDateString("tr-TR"));
-  else setMarketValue("brentPrice","—","Brent verisi okunamadı");
+  const payload=jobs[2].value||{};
+  const price=parseTurkishNumber(payload.price??payload.data?.price);
+  const timestamp=payload.timestamp||payload.data?.timestamp||payload.updated_at||payload.date;
+  if(price!=null){
+   const detail=timestamp&&Number.isFinite(Date.parse(timestamp))?"Günlük veri · "+new Date(timestamp).toLocaleString("tr-TR"):"Günlük veri";
+   setMarketValue("brentPrice",new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(price)+" / varil",detail+" · Croncopia");
+  }else setMarketValue("brentPrice","—","Brent verisi okunamadı");
  }else setMarketValue("brentPrice","—","Brent verisi alınamadı");
 }
 function normalizeItem(item,source){
