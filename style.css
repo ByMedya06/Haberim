@@ -141,3 +141,20 @@
   .news-card h3{font-size:18px!important}
   .summary-block p{font-size:15px!important}
 }
+
+
+/* Full-width article layout: keep the date/action rail out of the text column. */
+.news-card{display:block;position:relative;}
+.news-card>div:first-child{display:block;width:100%;max-width:none;min-width:0;}
+.news-card .summary-block{display:block;width:100%;max-width:none;box-sizing:border-box;}
+.news-card .summary-block p{display:block;width:100%;max-width:none;box-sizing:border-box;}
+.news-card .news-side{position:absolute;top:12px;right:12px;display:flex;flex-direction:row;align-items:center;gap:5px;min-width:0;width:auto;}
+.news-card h3{padding-right:58px;}
+@media(max-width:800px){
+  .news-card{padding:13px 10px!important;}
+  .news-card>div:first-child{width:100%!important;max-width:none!important;min-width:0!important;}
+  .news-card .summary-block{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important;}
+  .news-card .summary-block p{width:100%!important;max-width:none!important;}
+  .news-card .news-side{top:9px;right:8px;}
+  .news-card h3{padding-right:58px!important;}
+}
