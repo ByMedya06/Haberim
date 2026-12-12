@@ -13,7 +13,7 @@ Kişisel haber ve gündem merkezi. Mobil uyumlu, GitHub Pages üzerinde yayınla
 
 ## Önemli notlar
 - Kaynak listesi ve haber önbelleği şimdilik kullanılan tarayıcıda saklanır.
-- RSS dönüşümü bu ilk sürümde RSS2JSON servisi üzerinden yapılır. Üçüncü taraf servisin erişim ve kota koşulları değişebilir.
+- RSS akışları bu ilk sürümde CORS.dev genel proxy'si üzerinden alınır ve tarayıcıda XML olarak ayrıştırılır. Proxy üçüncü taraf bir hizmettir; ücretsiz kullanımda yanıt boyutu ve hız sınırları bulunur.
 - Yabancı kaynak haberleri bu sürümde orijinal dilinde gösterilir. Otomatik Türkçe çeviri için güvenli sunucu tarafı çeviri servisi henüz bağlanmamıştır.
 - Piyasa fiyatları alanı şimdilik veri göstermeyen bir taslaktır. Güvenilir ve kaynak/son güncelleme bilgisi sunan fiyat API'si bağlanmadan fiyat gösterilmez.
 - Arka planda zamanlanmış haber toplama, push bildirim veya kapalıyken güncelleme yapılmaz. Otomatik yenileme yalnızca sayfa görünürken çalışır.
