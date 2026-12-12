@@ -127,6 +127,7 @@ function isExcludedContent(item){
 }
 function parseTurkishNumber(value){
  if(value==null)return null;
+ if(typeof value==="number")return Number.isFinite(value)&&value>0?value:null;
  const s=String(value).trim().replace(/\s/g,"");
  if(!s||s==="-"||s==="—")return null;
  const normalized=s.includes(",")?s.replace(/\./g,"").replace(",","."):s.replace(/\./g,"");
