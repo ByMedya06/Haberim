@@ -83,7 +83,7 @@ const STORE_KEY="haberim.sources.v1";
 const CACHE_KEY="haberim.news.v1";
 const $=id=>document.getElementById(id);
 let sources=loadSources(),allNews=[],visibleCount=15,selectedCategory="Tümü",refreshTimer=null,clockTimer=null,sourceHealth={};
-function loadSources(){try{const v=JSON.parse(localStorage.getItem(STORE_KEY));const list=Array.isArray(v)?v:[];const merged=[...list];DEFAULT_SOURCES.forEach(def=>{if(!merged.some(s=>s.id===def.id||s.url===def.url))merged.push({...def});});const filtered=merged.filter(s=>s.id!=="aa"&&!/anadolu\\s*ajansı/i.test(String(s.name||""))&&!/aa\\.com\\.tr/i.test(String(s.url||"")));localStorage.setItem(STORE_KEY,JSON.stringify(filtered));return filtered;}catch{return DEFAULT_SOURCES.map(x=>({...x}));}}
+function loadSources(){try{const v=JSON.parse(localStorage.getItem(STORE_KEY));const list=Array.isArray(v)?v:[];const merged=[...list];DEFAULT_SOURCES.forEach(def=>{if(!merged.some(s=>s.id===def.id||s.url===def.url))merged.push({...def});});const filtered=merged.filter(s=>s.id!=="aa"&&!/anadolu\s*ajansı/i.test(String(s.name||""))&&!/aa\.com\.tr/i.test(String(s.url||"")));localStorage.setItem(STORE_KEY,JSON.stringify(filtered));return filtered;}catch{return DEFAULT_SOURCES.map(x=>({...x}));}}
 function saveSources(){localStorage.setItem(STORE_KEY,JSON.stringify(sources));}
 function escapeHtml(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function cleanText(html=""){const d=new DOMParser().parseFromString(String(html),"text/html");return (d.body.textContent||"").replace(/\s+/g," ").trim();}
@@ -101,7 +101,7 @@ function makeShortSummary(text){
  if(summary.length>360)summary=summary.slice(0,357).replace(/\s+\\S*$/,"")+"…";
  return summary;
 }
-function normalizeHeadline(value){return String(value||"").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9 ]/g," ").split(/\\s+/).filter(w=>w.length>2&&!["son","dakika","gundem","haber","haberi","icin","ile","olan","daha","gore","yeni","latest","update"].includes(w)).join(" ");}\nfunction isSportsNews(item){
+function normalizeHeadline(value){return String(value||"").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!["son","dakika","gundem","haber","haberi","icin","ile","olan","daha","gore","yeni","latest","update"].includes(w)).join(" ");}\nfunction isSportsNews(item){
  const source=(String(item.source||"")+" "+String(item.sourceId||"")+" "+String(item.link||"")).toLocaleLowerCase("tr-TR");
  if(source.includes("anadolu ajansı")||source.includes("anadoluajansı")||source.includes("aa.com.tr")||source.includes("source-aa"))return true;
  const category=String(item.category||"").toLocaleLowerCase("tr-TR");
