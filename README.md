@@ -4,7 +4,7 @@ Kişisel haber ve gündem merkezi. Mobil uyumlu, GitHub Pages üzerinde yayınla
 
 ## Özellikler
 - Türkiye, dünya, teknoloji, Apple ve ekonomi kategorileri
-- RSS kaynaklarından haber akışı ve yinelenen bağlantıları ayıklama
+- RSS kaynaklarından haber akışı, kısa özetleri kartların içinde gösterme ve yinelenen bağlantıları ayıklama
 - Kaynak ekleme, etkinleştirme ve silme
 - Arama, sıralama ve manuel yenileme
 - Uygulama açık ve görünürken 15 dakikada bir yenileme
