@@ -193,3 +193,17 @@
     line-height:1.65!important;
   }
 }
+
+
+/* Enforce a three-line description viewport and a larger reading font. */
+.news-card .summary-block p.news-description{
+  max-height:81px!important;
+  font-size:18px!important;
+  line-height:1.5!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  padding-right:7px;
+}
