@@ -80,7 +80,7 @@ const DEFAULT_SOURCES = [
  {id:"bbc-world",name:"BBC News · World",url:"https://feeds.bbci.co.uk/news/world/rss.xml",category:"Dünya",language:"en",active:true}
 ];
 const STORE_KEY="haberim.sources.v1";
-const CACHE_KEY="haberim.news.v2";
+const CACHE_KEY="haberim.news.v3";
 const $=id=>document.getElementById(id);
 let sources=loadSources(),allNews=[],visibleCount=15,selectedCategory="Tümü",refreshTimer=null,clockTimer=null,sourceHealth={};
 function loadSources(){try{const v=JSON.parse(localStorage.getItem(STORE_KEY));const list=Array.isArray(v)?v:[];const merged=[...list];DEFAULT_SOURCES.forEach(def=>{if(!merged.some(s=>s.id===def.id||s.url===def.url))merged.push({...def});});const filtered=merged.filter(s=>s.id!=="aa"&&!/anadolu\s*ajansı/i.test(String(s.name||""))&&!/aa\.com\.tr/i.test(String(s.url||"")));localStorage.setItem(STORE_KEY,JSON.stringify(filtered));return filtered;}catch{return DEFAULT_SOURCES.map(x=>({...x}));}}
@@ -99,10 +99,10 @@ function makeShortSummary(text,title="",sourceId=""){
  const lower=clean.toLocaleLowerCase("tr-TR");
  const placeholders=["yayıncı bu haber için kısa açıklama paylaşmamış","bu haber için kısa açıklama paylaşmamış","kısa açıklama paylaşmamış","açıklama bulunmuyor","açıklama mevcut değil","no description available","no summary available","read more","devamını oku"];
  if(placeholders.some(value=>lower.includes(value)))return "";
- if(clean.length<140||/(?:…|\\.\\.\\.)\\s*$/.test(clean))return "";
+ if(clean.length<140||/(?:…|\.{3})\s*$/.test(clean))return "";
  if(title&&normalizeHeadline(clean)===normalizeHeadline(title))return "";
- if(/(?:prof\\.?|doç\\.?|dr\\.?|av\\.?|uzm\\.?|genel başkan yardımcısı|bakan yardımcısı|yönetim kurulu başkanı)\\s*$/i.test(clean))return "";
- if(!/[.!?][”’"')\\]]?\\s*$/.test(clean))return "";
+ if(/(?:prof\.?|doç\.?|dr\.?|av\.?|uzm\.?|genel başkan yardımcısı|bakan yardımcısı|yönetim kurulu başkanı)\s*$/i.test(clean))return "";
+ if(!/[.!?][”’"')\]]?\s*$/.test(clean))return "";
  return clean;
 }
 function normalizeHeadline(value){return String(value||"").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!["son","dakika","gundem","haber","haberi","icin","ile","olan","daha","gore","yeni","latest","update"].includes(w)).join(" ");}
@@ -127,9 +127,9 @@ function isExcludedContent(item){
 }
 function parseTurkishNumber(value){
  if(value==null)return null;
- const s=String(value).trim().replace(/\\s/g,"");
+ const s=String(value).trim().replace(/\s/g,"");
  if(!s||s==="-"||s==="—")return null;
- const normalized=s.includes(",")?s.replace(/\\./g,"").replace(",","."):s.replace(/\\./g,"");
+ const normalized=s.includes(",")?s.replace(/\./g,"").replace(",","."):s.replace(/\./g,"");
  const n=Number(normalized);
  return Number.isFinite(n)&&n>0?n:null;
 }
@@ -153,19 +153,23 @@ async function refreshMarkets(){
   fetch("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("FRED HTTP "+r.status);return r.text();})
  ]);
  const asArray=data=>Array.isArray(data)?data:(Array.isArray(data?.data)?data.data:(Array.isArray(data?.result)?data.result:Object.values(data||{}).filter(x=>x&&typeof x==="object")));
- const gold=jobs[0].status==="fulfilled"?asArray(jobs[0].value):[];
- const fx=jobs[1].status==="fulfilled"?asArray(jobs[1].value):[];
+ let gold=jobs[0].status==="fulfilled"?asArray(jobs[0].value):[];
+ let fx=jobs[1].status==="fulfilled"?asArray(jobs[1].value):[];
+ let fallback=null;
+ if(!gold.some(x=>String(x.Kod||x.code||"").toUpperCase()==="GA")||!fx.some(x=>["USD","EUR"].includes(String(x.Kod||x.code||"").toUpperCase()))){
+  try{fallback=await fetchMarketJson("https://api.gramhane.com/v1/prices.json");}catch{}
+ }
  const gram=gold.find(x=>String(x.Kod||x.code||"").toUpperCase()==="GA")||gold.find(x=>/gram altın/i.test(String(x.Aciklama||x.name||"")));
  const usd=fx.find(x=>String(x.Kod||x.code||"").toUpperCase()==="USD");
  const eur=fx.find(x=>String(x.Kod||x.code||"").toUpperCase()==="EUR");
- const displayMarket=(item,id,job,label)=>{
-  const value=parseTurkishNumber(item?.Satis??item?.satis??item?.sell);
-  if(value!=null)setMarketValue(id,money(value),"Satış · "+(item.GuncellenmeZamani||item.updatedAt||"Altınkaynak"));
+ const displayMarket=(item,id,job,label,fallbackValue)=>{
+  const value=parseTurkishNumber(item?.Satis??item?.satis??item?.sell)??parseTurkishNumber(fallbackValue);
+  if(value!=null)setMarketValue(id,money(value),"Satış · "+(item?.GuncellenmeZamani||item?.updatedAt||(fallbackValue!=null?"Gramhane yedek veri":"Altınkaynak")));
   else setMarketValue(id,"—",job.status==="rejected"?"Veri alınamadı":label+" bulunamadı");
  };
- displayMarket(gram,"goldPrice",jobs[0],"Gram altın");
- displayMarket(usd,"usdPrice",jobs[1],"Dolar");
- displayMarket(eur,"eurPrice",jobs[1],"Euro");
+ displayMarket(gram,"goldPrice",jobs[0],"Gram altın",fallback?.kurlar?.ALTIN?.satis);
+ displayMarket(usd,"usdPrice",jobs[1],"Dolar",fallback?.kurlar?.USD?.satis);
+ displayMarket(eur,"eurPrice",jobs[1],"Euro",fallback?.kurlar?.EUR?.satis);
  if(jobs[2].status==="fulfilled"){
   const rows=jobs[2].value.trim().split(/\\r?\\n/);let latest=null;
   for(let i=rows.length-1;i>0;i--){
