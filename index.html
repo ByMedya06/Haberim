@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="Kişisel haber ve gündem merkezi">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<title>Haberim — Gündem tek yerde</title>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#" aria-label="Haberim ana sayfa"><span class="brand-mark">H</span><span>haberim<span class="brand-dot">.</span><small>GÜNDEM MERKEZİN</small></span></a>
+  <div class="top-actions"><span class="live-dot"></span><span class="live-label">Canlı akış</span><button id="refreshBtn" class="icon-btn" title="Haberleri yenile" aria-label="Haberleri yenile">↻</button><button id="settingsBtn" class="icon-btn" title="Kaynaklar ve ayarlar" aria-label="Kaynaklar ve ayarlar">⚙</button></div>
+</header>
+<main class="shell">
+  <section class="welcome">
+    <div><div class="eyebrow">KİŞİSEL HABER PANON</div><h1>Gündem, <span>tek yerde.</span></h1><p>Dünyada ve Türkiye'de neler oluyor? Gürültüyü azalt, gündemi yakala.</p></div>
+    <div class="date-card"><span id="todayLabel">BUGÜN</span><strong id="clockLabel">--:--</strong><small>Son kontrol: <b id="lastUpdated">Henüz yapılmadı</b></small></div>
+  </section>
+  <section class="market-strip" aria-label="Piyasa göstergeleri">
+    <div class="market-heading"><span class="eyebrow">PİYASALAR</span><span class="muted">Canlı fiyat servisi sonraki aşamada bağlanacak</span></div>
+    <div class="market-grid">
+      <div class="market-item"><span>GRAM ALTIN</span><strong>—</strong><small>Veri bekleniyor</small></div>
+      <div class="market-item"><span>DOLAR / TL</span><strong>—</strong><small>Veri bekleniyor</small></div>
+      <div class="market-item"><span>EURO / TL</span><strong>—</strong><small>Veri bekleniyor</small></div>
+      <div class="market-item"><span>AKARYAKIT</span><strong>—</strong><small>Şehre göre değişir</small></div>
+    </div>
+  </section>
+  <section class="content-area">
+    <aside class="sidebar">
+      <div class="side-title">AKIŞIN</div>
+      <button class="nav-item active" data-category="Tümü"><span>▦</span> Tüm haberler <b id="allCount">0</b></button>
+      <button class="nav-item" data-category="Türkiye"><span>🇹🇷</span> Türkiye</button>
+      <button class="nav-item" data-category="Dünya"><span>◎</span> Dünya</button>
+      <button class="nav-item" data-category="Teknoloji"><span>⌘</span> Teknoloji</button>
+      <button class="nav-item" data-category="Apple"><span>●</span> Apple & iOS</button>
+      <button class="nav-item" data-category="Ekonomi"><span>↗</span> Ekonomi & finans</button>
+      <button class="nav-item" data-category="Kişisel"><span>♡</span> İlgi alanlarım</button>
+      <div class="side-note"><span class="note-icon">✦</span><div><b>Senin gündemin</b><p>Kaynaklarını ve ilgi alanlarını ayarlardan yönetebilirsin.</p></div></div>
+    </aside>
+    <section class="feed-section">
+      <div class="feed-head"><div><div class="eyebrow">HABER AKIŞI</div><h2 id="feedTitle">Tüm haberler</h2></div><div class="feed-tools"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Haberlerde ara…" autocomplete="off"></label><select id="sortSelect" aria-label="Sıralama"><option value="new">En yeni</option><option value="old">En eski</option></select></div></div>
+      <div class="status-line"><span id="feedStatus">Kaynaklara bağlanmaya hazır.</span><span id="refreshCountdown">15 dakikada bir kontrol</span></div>
+      <div id="newsList" class="news-list"><div class="empty-state"><div class="empty-icon">✦</div><h3>Gündem yükleniyor</h3><p>İlk haberleri almak için yenile düğmesine dokun.</p></div></div>
+      <button id="loadMoreBtn" class="load-more" hidden>Daha fazla haber göster</button>
+    </section>
+  </section>
+  <footer><span>HABERİM <b>·</b> Kişisel haber ve gündem merkezi</span><span>Haberler kendi yayıncılarının mülkiyetindedir. <a href="https://github.com/ByMedya06/Haberim" target="_blank" rel="noopener">Proje</a></span></footer>
+</main>
+<dialog id="settingsDialog" class="settings-dialog">
+  <div class="dialog-head"><div><div class="eyebrow">KİŞİSELLEŞTİR</div><h2>Kaynak yönetimi</h2></div><button id="closeSettings" class="icon-btn" aria-label="Kapat">×</button></div>
+  <p class="dialog-intro">RSS kaynaklarını buradan ekleyebilir, etkinleştirebilir veya kaldırabilirsin. Değişiklikler bu cihazda saklanır.</p>
+  <div class="add-source">
+    <label>Kaynak adı<input id="sourceName" placeholder="Örn. BBC Türkçe"></label>
+    <label>RSS adresi<input id="sourceUrl" type="url" placeholder="https://.../feed.xml"></label>
+    <div class="form-row"><label>Kategori<select id="sourceCategory"><option>Türkiye</option><option>Dünya</option><option>Teknoloji</option><option>Apple</option><option>Ekonomi</option><option>Kişisel</option></select></label><label>Dil<select id="sourceLanguage"><option value="tr">Türkçe</option><option value="en">İngilizce</option><option value="other">Diğer</option></select></label></div>
+    <button id="addSourceBtn" class="primary-btn">＋ Kaynak ekle</button>
+    <p id="sourceError" class="form-error" role="status"></p>
+  </div>
+  <div class="sources-head"><b>Kaynakların</b><span id="sourceCount">0 kaynak</span></div>
+  <div id="sourceList" class="source-list"></div>
+  <div class="settings-foot"><span>Not: Bu sürümde kaynak ayarları yalnızca bu tarayıcıda saklanır.</span><button id="resetSources" class="text-btn">Varsayılana dön</button></div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
