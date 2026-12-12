@@ -196,29 +196,48 @@ async function fetchSource(source){const controller=new AbortController();const 
 return items.slice(0,8).map(x=>normalizeItem(x,source)).filter(x=>x.title&&x.link!=="#"&&x.description);
 }
 async function translateToTurkish(text){
-  if(!text)return text;
+ if(!text)return text;
+ const input=String(text).slice(0,850);
+ const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=tr&dt=t&q="+encodeURIComponent(input);
+ const request=async target=>{
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),10000);
   try{
-    const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=tr&dt=t&q="+encodeURIComponent(text.slice(0,850));
-    const response=await fetch(url,{cache:"no-store"});
-    if(!response.ok)throw new Error("Çeviri servisi yanıt vermedi");
-    const data=await response.json();
-    return (data[0]||[]).map(part=>part[0]||"").join("")||text;
-  }catch(error){return text;}
+   const response=await fetch(target,{cache:"no-store",signal:controller.signal});
+   if(!response.ok)throw new Error("Çeviri servisi HTTP "+response.status);
+   const data=await response.json();
+   const translated=(data[0]||[]).map(part=>part[0]||"").join("").trim();
+   if(!translated)throw new Error("Boş çeviri yanıtı");
+   return translated;
+  }finally{clearTimeout(timer);}
+ };
+ try{return await request(url);}
+ catch(directError){
+  try{return await request("https://proxy.cors.dev/"+url);}
+  catch(proxyError){return text;}
+ }
 }
 async function translateForeignNews(items){
-  const targets=items.filter(item=>item.language&&item.language!=="tr").slice(0,6);
-  let cursor=0;
-  async function worker(){
-    while(cursor<targets.length){
-      const item=targets[cursor++];
-      item.originalTitle=item.title;
-      const translatedTitle=await translateToTurkish(item.title);
-      item.title=translatedTitle;
-      if(item.description)item.description=await translateToTurkish(item.description);
-      item.translated=translatedTitle!==item.originalTitle;
-    }
+ const foreign=items.filter(item=>item.language&&item.language!=="tr");
+ const apple=foreign.filter(item=>item.category==="Apple");
+ const other=foreign.filter(item=>item.category!=="Apple").slice(0,6);
+ const targets=[...new Set([...apple,...other])];
+ let cursor=0;
+ async function worker(){
+  while(cursor<targets.length){
+   const item=targets[cursor++];
+   if(item.translated&&item.originalTitle)continue;
+   const originalTitle=item.title;
+   const originalDescription=item.description;
+   const translatedTitle=await translateToTurkish(originalTitle);
+   const translatedDescription=originalDescription?await translateToTurkish(originalDescription):"";
+   if(translatedTitle!==originalTitle)item.title=translatedTitle;
+   if(translatedDescription&&translatedDescription!==originalDescription)item.description=translatedDescription;
+   item.originalTitle=originalTitle;
+   item.translated=item.title!==originalTitle||item.description!==originalDescription;
   }
-  await Promise.all([worker(),worker(),worker()]);
+ }
+ await Promise.all(Array.from({length:4},()=>worker()));
 }
 async function refreshNews(){const active=sources.filter(s=>s.active);if(!active.length){allNews=[];renderNews();setStatus("Etkin kaynak bulunmuyor. Ayarlardan kaynak ekleyebilirsin.");return;}$("refreshBtn").disabled=true;$("refreshBtn").classList.add("spinning");setStatus(active.length+" kaynak kontrol ediliyor…");let good=0,failed=[];const results=new Array(active.length);let cursor=0;async function sourceWorker(){while(cursor<active.length){const index=cursor++;try{results[index]={status:"fulfilled",value:await fetchSource(active[index])};}catch(error){results[index]={status:"rejected",reason:error};}}}await Promise.all(Array.from({length:Math.min(8,active.length)},()=>sourceWorker()));const fetched=[];results.forEach((r,i)=>{if(r.status==="fulfilled"){good++;fetched.push(...r.value);sourceHealth[active[i].id]={ok:true,count:r.value.length,message:r.value.length+" haber"};}else{failed.push(active[i].name);sourceHealth[active[i].id]={ok:false,count:0,message:String(r.reason?.message||"Erişim hatası").slice(0,90)};}});renderSources();const unique=[],seenLinks=new Set(),seenTitles=new Set(),buckets=new Map();fetched.filter(item=>!isSportsNews(item)&&!isExcludedContent(item)).forEach(item=>{if(seenLinks.has(item.link))return;seenLinks.add(item.link);const titleKey=normalizeHeadline(item.title);if(!titleKey||seenTitles.has(titleKey))return;const words=titleKey.split(" ").filter(Boolean);const bucketKey=words.slice(0,2).join(" ");const candidates=buckets.get(bucketKey)||[];const a=new Set(words);let duplicate=false;for(const existing of candidates){const b=new Set(existing.key.split(" ").filter(Boolean));if(a.size<4||b.size<4)continue;let overlap=0;a.forEach(word=>{if(b.has(word))overlap++;});if(overlap/Math.min(a.size,b.size)>=0.82&&overlap/Math.max(a.size,b.size)>=0.62){duplicate=true;break;}}if(!duplicate){const entry={key:titleKey,item};candidates.push(entry);buckets.set(bucketKey,candidates);seenTitles.add(titleKey);unique.push(item);}});allNews=unique.sort((a,b)=>new Date(b.pubDate)-new Date(a.pubDate)).slice(0,400);await translateForeignNews(allNews);allNews=allNews.filter(item=>{item.description=makeShortSummary(item.description,item.title,item.sourceId);return !!item.description&&!isExcludedContent(item);});try{localStorage.setItem(CACHE_KEY,JSON.stringify(allNews));}catch{}visibleCount=15;renderNews();setUpdated();setStatus(good+" / "+active.length+" kaynak yanıt verdi · "+allNews.length+" haber");if(failed.length)setStatus(good+" / "+active.length+" kaynak yanıt verdi. Yanıt vermeyen: "+failed.slice(0,3).join(", ")+(failed.length>3?"…":""));$("refreshBtn").disabled=false;$("refreshBtn").classList.remove("spinning");}
 function loadCache(){try{allNews=JSON.parse(localStorage.getItem(CACHE_KEY)||"[]");if(!Array.isArray(allNews))allNews=[];allNews=allNews.filter(n=>{n.description=makeShortSummary(n.description,n.title,n.sourceId);return !!n.description&&!isSportsNews(n)&&!isExcludedContent(n);});}catch{allNews=[];}const last=localStorage.getItem("haberim.lastUpdated");if(last)$("lastUpdated").textContent=new Date(last).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});renderNews();}
