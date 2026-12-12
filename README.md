@@ -1,0 +1,22 @@
+# Haberim
+
+Kişisel haber ve gündem merkezi. Mobil uyumlu, GitHub Pages üzerinde yayınlanabilir bir PWA arayüzü.
+
+## Özellikler
+- Türkiye, dünya, teknoloji, Apple ve ekonomi kategorileri
+- RSS kaynaklarından haber akışı ve yinelenen bağlantıları ayıklama
+- Kaynak ekleme, etkinleştirme ve silme
+- Arama, sıralama ve manuel yenileme
+- Uygulama açık ve görünürken 15 dakikada bir yenileme
+- Son haberleri tarayıcıda önbelleğe alma
+- Telefon ana ekranına eklenebilir PWA
+
+## Önemli notlar
+- Kaynak listesi ve haber önbelleği şimdilik kullanılan tarayıcıda saklanır.
+- RSS dönüşümü bu ilk sürümde RSS2JSON servisi üzerinden yapılır. Üçüncü taraf servisin erişim ve kota koşulları değişebilir.
+- Yabancı kaynak haberleri bu sürümde orijinal dilinde gösterilir. Otomatik Türkçe çeviri için güvenli sunucu tarafı çeviri servisi henüz bağlanmamıştır.
+- Piyasa fiyatları alanı şimdilik veri göstermeyen bir taslaktır. Güvenilir ve kaynak/son güncelleme bilgisi sunan fiyat API'si bağlanmadan fiyat gösterilmez.
+- Arka planda zamanlanmış haber toplama, push bildirim veya kapalıyken güncelleme yapılmaz. Otomatik yenileme yalnızca sayfa görünürken çalışır.
+
+## GitHub Pages
+Repository Settings → Pages → Deploy from a branch → Branch: `main` → Folder: `/ (root)` → Save.
