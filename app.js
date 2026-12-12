@@ -147,7 +147,7 @@ async function refreshMarkets(){
  const jobs=await Promise.allSettled([
   fetchMarketJson("https://static.altinkaynak.com/public/Gold"),
   fetchMarketJson("https://static.altinkaynak.com/public/Currency"),
-  fetchMarketText("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU")
+  fetchMarketJson("https://americasoilwatch.com/api/v1/brent")
  ]);
  const asArray=data=>Array.isArray(data)?data:(Array.isArray(data?.data)?data.data:(Array.isArray(data?.result)?data.result:Object.values(data||{}).filter(x=>x&&typeof x==="object")));
  let gold=jobs[0].status==="fulfilled"?asArray(jobs[0].value):[];
@@ -168,13 +168,16 @@ async function refreshMarkets(){
  displayMarket(usd,"usdPrice",jobs[1],"Dolar",fallback?.kurlar?.USD?.satis);
  displayMarket(eur,"eurPrice",jobs[1],"Euro",fallback?.kurlar?.EUR?.satis);
  if(jobs[2].status==="fulfilled"){
-  const rows=String(jobs[2].value||"").trim().split(/\r?\n/).slice(1);
-  const latest=[...rows].reverse().map(row=>row.split(",")).find(parts=>parts.length>=2&&parts[1]&&parts[1]!=="."&&Number.isFinite(Number(parts[1])));
-  if(latest){
-   const [date,rawPrice]=latest;
-   const price=Number(rawPrice);
-   setMarketValue("brentPrice",new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(price)+" / varil","Günlük veri · "+new Date(date+"T12:00:00").toLocaleDateString("tr-TR")+" · FRED / EIA");
-  }else setMarketValue("brentPrice","—","Brent verisi okunamadı");
+  const quote=jobs[2].value||{};
+  const price=Number(quote.priceUsd);
+  const observedAt=quote.observedAt?new Date(quote.observedAt):null;
+  if(Number.isFinite(price)&&price>0&&observedAt&&!Number.isNaN(observedAt.getTime())){
+   const date=observedAt.toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric"});
+   const time=observedAt.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Istanbul"});
+   const contract=quote.contractLabel||quote.contract||"En yakın vade";
+   const provider=quote.dataSource||quote.provider||"Piyasa verisi";
+   setMarketValue("brentPrice",new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(price)+" / varil","Son işlem · "+date+" "+time+" · "+contract+" · "+provider);
+  }else setMarketValue("brentPrice","—","Brent verisi geçersiz");
  }else setMarketValue("brentPrice","—","Brent verisi alınamadı");
 }
 function normalizeItem(item,source){
