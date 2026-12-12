@@ -93,11 +93,16 @@ function setStatus(t){$("feedStatus").textContent=t;}
 function setUpdated(){const now=new Date();$("lastUpdated").textContent=now.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});localStorage.setItem("haberim.lastUpdated",now.toISOString());}
 function updateClock(){const n=new Date();$("clockLabel").textContent=n.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});$("todayLabel").textContent=n.toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long"}).toLocaleUpperCase("tr-TR");}
 function safeLink(v){try{const u=new URL(v);return ["http:","https:"].includes(u.protocol)?u.href:"#";}catch{return "#";}}
-function makeShortSummary(text){
+function makeShortSummary(text,title="",sourceId=""){
  const clean=cleanText(text);
  if(!clean)return "";
- // RSS açıklamasını kesmeden kullan; kısa veya açıkça kırpılmış alıntıları ele.
- if(clean.length<100||/(?:…|\\.\\.\\.)\\s*$/.test(clean))return "";
+ const lower=clean.toLocaleLowerCase("tr-TR");
+ const placeholders=["yayıncı bu haber için kısa açıklama paylaşmamış","bu haber için kısa açıklama paylaşmamış","kısa açıklama paylaşmamış","açıklama bulunmuyor","açıklama mevcut değil","no description available","no summary available","read more","devamını oku"];
+ if(placeholders.some(value=>lower.includes(value)))return "";
+ if(clean.length<140||/(?:…|\\.\\.\\.)\\s*$/.test(clean))return "";
+ if(title&&normalizeHeadline(clean)===normalizeHeadline(title))return "";
+ if(/(?:prof\\.?|doç\\.?|dr\\.?|av\\.?|uzm\\.?|genel başkan yardımcısı|bakan yardımcısı|yönetim kurulu başkanı)\\s*$/i.test(clean))return "";
+ if(!/[.!?][”’"')\\]]?\\s*$/.test(clean))return "";
  return clean;
 }
 function normalizeHeadline(value){return String(value||"").toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ı/g,"i").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!["son","dakika","gundem","haber","haberi","icin","ile","olan","daha","gore","yeni","latest","update"].includes(w)).join(" ");}
@@ -120,31 +125,73 @@ function isExcludedContent(item){
  const thirdPageTerms=["cinayet","öldürüldü","öldürdü","katledildi","şüpheli ölüm","ölü bulundu","ceset","cesedi","kavga","yaralandı","yaralılar","bıçaklandı","silahla saldırı","kurşunlandı","gasp","hırsızlık","soygun","kaçırıldı","kaçırma","tecavüz","cinsel saldırı","taciz iddiası","intihar etti","intihar girişimi","intihar teşebbüsü","zehirlenme","uyuşturucu operasyonu","kaçakçılık operasyonu","çocuğa istismar","aile içi şiddet","kadın cinayeti","trafik kazasında hayatını kaybetti","kazada öldü","dehşet saçtı","kan donduran","vahşet","komşular arasında kavga"];
  return magazineTerms.some(term=>text.includes(term))||thirdPageTerms.some(term=>text.includes(term));
 }
-function parseTurkishNumber(value){const s=String(value??"").trim().replace(/\./g,"").replace(",",".");const n=Number(s);return Number.isFinite(n)?n:null;}
+function parseTurkishNumber(value){
+ if(value==null)return null;
+ const s=String(value).trim().replace(/\\s/g,"");
+ if(!s||s==="-"||s==="—")return null;
+ const normalized=s.includes(",")?s.replace(/\\./g,"").replace(",","."):s.replace(/\\./g,"");
+ const n=Number(normalized);
+ return Number.isFinite(n)&&n>0?n:null;
+}
 function money(value){return value==null?"—":new Intl.NumberFormat("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value)+" ₺";}
 function setMarketValue(id,value,detail){$(id).textContent=value;$(id+"Meta").textContent=detail;}
+async function fetchMarketJson(url){
+ try{
+  const direct=await fetch(url,{cache:"no-store"});
+  if(!direct.ok)throw new Error("HTTP "+direct.status);
+  return await direct.json();
+ }catch(error){
+  const proxied=await fetch("https://proxy.cors.dev/"+url,{cache:"no-store"});
+  if(!proxied.ok)throw error;
+  return await proxied.json();
+ }
+}
 async function refreshMarkets(){
  const jobs=await Promise.allSettled([
-  fetch("https://static.altinkaynak.com/public/Gold",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Gold");return r.json();}),
-  fetch("https://static.altinkaynak.com/public/Currency",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Currency");return r.json();}),
-  fetch("https://raw.githubusercontent.com/datasets/oil-prices/main/data/brent-daily.csv",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Brent");return r.text();})
+  fetchMarketJson("https://static.altinkaynak.com/public/Gold"),
+  fetchMarketJson("https://static.altinkaynak.com/public/Currency"),
+  fetch("https://fred.stlouisfed.org/graph/fredgraph.csv?id=DCOILBRENTEU",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("FRED HTTP "+r.status);return r.text();})
  ]);
- const gold=jobs[0].status==="fulfilled"?jobs[0].value:[];
- const fx=jobs[1].status==="fulfilled"?jobs[1].value:[];
- const gram=gold.find(x=>x.Kod==="GA"),usd=fx.find(x=>x.Kod==="USD"),eur=fx.find(x=>x.Kod==="EUR");
- for(const [item,id,job] of [[gram,"goldPrice",jobs[0]],[usd,"usdPrice",jobs[1]],[eur,"eurPrice",jobs[1]]]){
-  if(item)setMarketValue(id,money(parseTurkishNumber(item.Satis)),"Satış · "+(item.GuncellenmeZamani||"Altınkaynak"));
-  else setMarketValue(id,"—",job.status==="rejected"?"Veri alınamadı":"Fiyat bulunamadı");
- }
+ const asArray=data=>Array.isArray(data)?data:(Array.isArray(data?.data)?data.data:(Array.isArray(data?.result)?data.result:Object.values(data||{}).filter(x=>x&&typeof x==="object")));
+ const gold=jobs[0].status==="fulfilled"?asArray(jobs[0].value):[];
+ const fx=jobs[1].status==="fulfilled"?asArray(jobs[1].value):[];
+ const gram=gold.find(x=>String(x.Kod||x.code||"").toUpperCase()==="GA")||gold.find(x=>/gram altın/i.test(String(x.Aciklama||x.name||"")));
+ const usd=fx.find(x=>String(x.Kod||x.code||"").toUpperCase()==="USD");
+ const eur=fx.find(x=>String(x.Kod||x.code||"").toUpperCase()==="EUR");
+ const displayMarket=(item,id,job,label)=>{
+  const value=parseTurkishNumber(item?.Satis??item?.satis??item?.sell);
+  if(value!=null)setMarketValue(id,money(value),"Satış · "+(item.GuncellenmeZamani||item.updatedAt||"Altınkaynak"));
+  else setMarketValue(id,"—",job.status==="rejected"?"Veri alınamadı":label+" bulunamadı");
+ };
+ displayMarket(gram,"goldPrice",jobs[0],"Gram altın");
+ displayMarket(usd,"usdPrice",jobs[1],"Dolar");
+ displayMarket(eur,"eurPrice",jobs[1],"Euro");
  if(jobs[2].status==="fulfilled"){
-  const rows=jobs[2].value.trim().split(/\r?\n/);let latest=null;
-  for(let i=rows.length-1;i>0;i--){const parts=rows[i].split(",");const price=Number(parts[1]);if(parts[0]&&Number.isFinite(price)){latest={date:parts[0],price};break;}}
+  const rows=jobs[2].value.trim().split(/\\r?\\n/);let latest=null;
+  for(let i=rows.length-1;i>0;i--){
+   const parts=rows[i].split(",");
+   const price=Number(parts[1]);
+   if(parts[0]&&parts[1]&&parts[1]!=="."&&Number.isFinite(price)){latest={date:parts[0],price};break;}
+  }
   if(latest)setMarketValue("brentPrice",new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(latest.price)+" / varil","EIA günlük spot · "+new Date(latest.date+"T12:00:00").toLocaleDateString("tr-TR"));
   else setMarketValue("brentPrice","—","Brent verisi okunamadı");
  }else setMarketValue("brentPrice","—","Brent verisi alınamadı");
 }
-function normalizeItem(item,source){const title=cleanText(item.title||"");const link=safeLink(item.link||item.guid||"");const desc=makeShortSummary(item.description||item.content||item.contentSnippet||"");const pub=item.pubDate||item.isoDate||item.date||new Date().toISOString();return {id:link!=="#"?link:source.id+title,title,description:desc,link,source:source.name,sourceId:source.id,category:source.category,language:source.language,pubDate:dateOf(pub).toISOString()};}
-async function fetchSource(source){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);let response;try{response=await fetch("https://proxy.cors.dev/"+source.url,{credentials:"omit",cache:"no-store",signal:controller.signal});}finally{clearTimeout(timeout);}if(!response.ok)throw new Error(response.headers.get("X-Cors-Error")||("HTTP "+response.status));const xml=new DOMParser().parseFromString(await response.text(),"application/xml");if(xml.querySelector("parsererror"))throw new Error("RSS/XML biçimi okunamadı");const items=[...xml.querySelectorAll("item, entry")].map(entry=>{const get=selector=>entry.querySelector(selector)?.textContent?.trim()||"";const linkNode=entry.querySelector("link[rel=alternate]")||entry.querySelector("link");return {title:get("title"),link:linkNode?.getAttribute("href")||linkNode?.textContent?.trim()||"",pubDate:get("pubDate")||get("published")||get("updated")||get("date"),description:get("description")||get("summary")||get("content")};});return items.slice(0,6).map(x=>normalizeItem(x,source)).filter(x=>x.title&&x.link!=="#"&&x.description.length>=100);}
+function normalizeItem(item,source){
+ const title=cleanText(item.title||"");
+ const link=safeLink(item.link||item.guid||"");
+ const desc=makeShortSummary(item.description||item.content||item.contentEncoded||item.summary||item.contentSnippet||"",title,source.id);
+ const pub=item.pubDate||item.isoDate||item.date||new Date().toISOString();
+ return {id:link!=="#"?link:source.id+title,title,description:desc,link,source:source.name,sourceId:source.id,category:source.category,language:source.language,pubDate:dateOf(pub).toISOString()};
+}
+async function fetchSource(source){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);let response;try{response=await fetch("https://proxy.cors.dev/"+source.url,{credentials:"omit",cache:"no-store",signal:controller.signal});}finally{clearTimeout(timeout);}if(!response.ok)throw new Error(response.headers.get("X-Cors-Error")||("HTTP "+response.status));const xml=new DOMParser().parseFromString(await response.text(),"application/xml");if(xml.querySelector("parsererror"))throw new Error("RSS/XML biçimi okunamadı");const items=[...xml.querySelectorAll("item, entry")].map(entry=>{
+ const get=selector=>entry.querySelector(selector)?.textContent?.trim()||"";
+ const linkNode=entry.querySelector("link[rel=alternate]")||entry.querySelector("link");
+ const encoded=[...entry.children].find(node=>node.localName==="encoded"||node.tagName.toLowerCase()==="content:encoded")?.textContent||"";
+ return {title:get("title"),link:linkNode?.getAttribute("href")||linkNode?.textContent?.trim()||"",pubDate:get("pubDate")||get("published")||get("updated")||get("date"),description:get("description")||get("summary")||encoded||get("content")};
+ });
+ return items.slice(0,8).map(x=>normalizeItem(x,source)).filter(x=>x.title&&x.link!=="#"&&x.description);
+}
 async function translateToTurkish(text){
   if(!text)return text;
   try{
@@ -176,7 +223,7 @@ function renderNews(){const query=$("searchInput").value.trim().toLocaleLowerCas
 function selectCategory(cat){selectedCategory=cat;document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.category===cat));$("feedTitle").textContent=cat==="Tümü"?"Tüm haberler":cat;visibleCount=15;renderNews();}
 function renderSources(){const host=$("sourceList");$("sourceCount").textContent=sources.length+" kaynak";host.innerHTML=sources.map(s=>{const health=sourceHealth[s.id];const status=health?(health.ok?" · ✓ "+health.message:" · ✕ "+health.message):" · Henüz kontrol edilmedi";return '<div class="source-row"><div class="source-info"><b>'+escapeHtml(s.name)+'</b><small>'+escapeHtml(s.category)+' · '+escapeHtml(s.url)+escapeHtml(status)+'</small></div><div class="source-actions"><input class="switch" type="checkbox" aria-label="'+escapeHtml(s.name)+' etkin" data-toggle="'+escapeHtml(s.id)+'" '+(s.active?"checked":"")+'><button class="delete-source" data-delete="'+escapeHtml(s.id)+'" title="Kaynağı sil">Sil</button></div></div>';}).join("");host.querySelectorAll("[data-toggle]").forEach(el=>el.addEventListener("change",()=>{const s=sources.find(x=>x.id===el.dataset.toggle);if(s){s.active=el.checked;saveSources();}}));host.querySelectorAll("[data-delete]").forEach(el=>el.addEventListener("click",()=>{sources=sources.filter(x=>x.id!==el.dataset.delete);saveSources();renderSources();}));}
 function addSource(){const name=$("sourceName").value.trim(),url=$("sourceUrl").value.trim(),category=$("sourceCategory").value,language=$("sourceLanguage").value;const err=$("sourceError");err.textContent="";let parsed;try{parsed=new URL(url);}catch{err.textContent="Geçerli bir RSS adresi gir.";return;}if(!["https:","http:"].includes(parsed.protocol)){err.textContent="Adres http veya https ile başlamalı.";return;}if(!name){err.textContent="Kaynak adını yaz.";return;}if(sources.some(s=>s.url===url)){err.textContent="Bu RSS adresi zaten ekli.";return;}sources.push({id:"custom-"+Date.now(),name,url,category,language,active:true});saveSources();renderSources();$("sourceName").value="";$("sourceUrl").value="";err.textContent="Kaynak eklendi. Yenile ile kontrol edebilirsin.";}
-function setup(){updateClock();clockTimer=setInterval(updateClock,30000);loadCache();renderSources();$("refreshBtn").addEventListener("click",refreshNews);$("settingsBtn").addEventListener("click",()=>{$("settingsDialog").showModal();renderSources();});$("closeSettings").addEventListener("click",()=>$("settingsDialog").close());$("addSourceBtn").addEventListener("click",addSource);$("resetSources").addEventListener("click",()=>{if(confirm("Kaynak listesini varsayılana döndürmek istiyor musun?")){sources=DEFAULT_SOURCES.map(x=>({...x}));saveSources();renderSources();}});document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>selectCategory(b.dataset.category)));$("searchInput").addEventListener("input",()=>{visibleCount=15;renderNews();});$("sortSelect").addEventListener("change",renderNews);$("loadMoreBtn").addEventListener("click",()=>{visibleCount+=15;renderNews();});lastFetchAt=Date.now();setStatus("Hazır · Haberleri yüklemek için Yenile düğmesine bas.");document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastFetchAt>=15*60*1000){lastFetchAt=Date.now();refreshNews();refreshMarkets();}});refreshTimer=setInterval(()=>{if(document.visibilityState==="visible"){lastFetchAt=Date.now();refreshNews();refreshMarkets();}},15*60*1000);}
+function setup(){updateClock();clockTimer=setInterval(updateClock,30000);loadCache();renderSources();$("refreshBtn").addEventListener("click",()=>{refreshNews();refreshMarkets();});$("settingsBtn").addEventListener("click",()=>{$("settingsDialog").showModal();renderSources();});$("closeSettings").addEventListener("click",()=>$("settingsDialog").close());$("addSourceBtn").addEventListener("click",addSource);$("resetSources").addEventListener("click",()=>{if(confirm("Kaynak listesini varsayılana döndürmek istiyor musun?")){sources=DEFAULT_SOURCES.map(x=>({...x}));saveSources();renderSources();}});document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>selectCategory(b.dataset.category)));$("searchInput").addEventListener("input",()=>{visibleCount=15;renderNews();});$("sortSelect").addEventListener("change",renderNews);$("loadMoreBtn").addEventListener("click",()=>{visibleCount+=15;renderNews();});lastFetchAt=Date.now();setStatus("Hazır · Haberleri yüklemek için Yenile düğmesine bas.");refreshMarkets();document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-lastFetchAt>=15*60*1000){lastFetchAt=Date.now();refreshNews();refreshMarkets();}});refreshTimer=setInterval(()=>{if(document.visibilityState==="visible"){lastFetchAt=Date.now();refreshNews();refreshMarkets();}},15*60*1000);}
 let lastFetchAt=0;
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 document.addEventListener("DOMContentLoaded",setup);
