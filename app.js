@@ -172,7 +172,7 @@ async function refreshMarkets(){
  displayMarket(usd,"usdPrice",jobs[1],"Dolar",fallback?.kurlar?.USD?.satis);
  displayMarket(eur,"eurPrice",jobs[1],"Euro",fallback?.kurlar?.EUR?.satis);
  if(jobs[2].status==="fulfilled"){
-  const rows=jobs[2].value.trim().split(/\\r?\\n/);let latest=null;
+  const rows=jobs[2].value.trim().split(/\r?\n/);let latest=null;
   for(let i=rows.length-1;i>0;i--){
    const parts=rows[i].split(",");
    const price=Number(parts[1]);
