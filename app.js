@@ -136,16 +136,12 @@ function parseTurkishNumber(value){
 function money(value){return value==null?"—":new Intl.NumberFormat("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value)+" ₺";}
 function setMarketValue(id,value,detail){$(id).textContent=value;$(id+"Meta").textContent=detail;}
 async function fetchMarketJson(url){
- const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
- try{try{const direct=await fetch(url,{cache:"no-store",signal:controller.signal});if(!direct.ok)throw new Error("HTTP "+direct.status);return await direct.json();}
- catch(directError){const proxied=await fetch("https://proxy.cors.dev/"+url,{cache:"no-store",signal:controller.signal});if(!proxied.ok)throw new Error("Piyasa servisi HTTP "+proxied.status);return await proxied.json();}}
- finally{clearTimeout(timer);}
+ const request=async target=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(target,{cache:"no-store",signal:controller.signal});if(!response.ok)throw new Error("HTTP "+response.status);return await response.json();}finally{clearTimeout(timer);}};
+ try{return await request(url);}catch(directError){return await request("https://proxy.cors.dev/"+url);}
 }
 async function fetchMarketText(url){
- const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);
- try{try{const direct=await fetch(url,{cache:"no-store",signal:controller.signal});if(!direct.ok)throw new Error("HTTP "+direct.status);return await direct.text();}
- catch(directError){const proxied=await fetch("https://proxy.cors.dev/"+url,{cache:"no-store",signal:controller.signal});if(!proxied.ok)throw new Error("Veri servisi HTTP "+proxied.status);return await proxied.text();}}
- finally{clearTimeout(timer);}
+ const request=async target=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),10000);try{const response=await fetch(target,{cache:"no-store",signal:controller.signal});if(!response.ok)throw new Error("HTTP "+response.status);return await response.text();}finally{clearTimeout(timer);}};
+ try{return await request(url);}catch(directError){return await request("https://proxy.cors.dev/"+url);}
 }
 async function refreshMarkets(){
  const jobs=await Promise.allSettled([
