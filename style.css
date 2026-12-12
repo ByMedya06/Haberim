@@ -69,3 +69,43 @@
 .sw-emerald{background:linear-gradient(135deg,#091714 50%,#65d6b0 50%)}
 .sw-rose{background:linear-gradient(135deg,#160c11 50%,#f09aaa 50%)}
 .sw-sand{background:linear-gradient(135deg,#f5f0e7 50%,#9b642c 50%)}
+
+
+/* Mobile readability and layout refinements */
+@media(max-width:800px){
+  /* Compact market strip: keep all four indicators in a tight 2x2 grid. */
+  .market-strip{padding:9px 11px 10px;margin-bottom:18px;border-radius:13px}
+  .market-heading{margin-bottom:7px}
+  .market-heading strong,.market-heading h2{font-size:12px}
+  .market-grid{gap:8px 6px;row-gap:8px}
+  .market-item{padding:0 8px;border-left:1px solid var(--line)}
+  .market-item:first-child,.market-item:nth-child(3){padding-left:0}
+  .market-item span{font-size:8px;letter-spacing:.7px}
+  .market-item strong{font-size:15px;margin:1px 0;line-height:1.25}
+  .market-item small{font-size:8px;line-height:1.2}
+  /* Give the article body the available width; prevent the side controls
+     from reserving an unnecessarily wide empty gutter. */
+  .news-card{grid-template-columns:minmax(0,1fr) 25px;gap:7px;padding:13px 10px}
+  .news-card>div:first-child{min-width:0;width:100%}
+  .news-side{min-width:0;width:25px}
+  .summary-block{width:100%;max-width:none;padding:10px 11px}
+  .summary-block p{max-width:none;width:100%;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+  .news-card h3{font-size:17px;line-height:1.4}
+  .nav-item{font-size:14px;padding:10px 12px}
+  .nav-item span{font-size:16px}
+  /* iOS Safari zooms inputs whose font size is below 16px on focus. */
+  .search-box input{font-size:16px;min-width:0}
+  .search-box{min-width:0}
+}
+@media(max-width:440px){
+  .market-strip{padding:8px 10px 9px;margin-bottom:16px}
+  .market-grid{gap:7px 5px;row-gap:7px}
+  .market-item strong{font-size:15px}
+  .market-item span{font-size:8px}
+  .news-card{grid-template-columns:minmax(0,1fr) 22px;gap:6px;padding:12px 9px}
+  .news-side{width:22px}
+  .news-side time{font-size:8px;white-space:normal;text-align:right}
+  .news-card h3{font-size:17px}
+  .summary-block p{font-size:14px}
+  .nav-item{font-size:14px;padding:10px 11px}
+}
