@@ -158,3 +158,17 @@
   .news-card .news-side{top:9px;right:8px;}
   .news-card h3{padding-right:58px!important;}
 }
+
+
+/* Keep every news description at a three-line preview; scroll inside to read all text. */
+.news-card .summary-block p{
+  max-height:4.8em!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:var(--accent,#79a8ff) transparent;
+  padding-right:5px;
+}
+.news-card .summary-block p::-webkit-scrollbar{width:4px}
+.news-card .summary-block p::-webkit-scrollbar-thumb{background:var(--accent,#79a8ff);border-radius:8px}
