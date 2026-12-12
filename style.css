@@ -109,3 +109,35 @@
   .summary-block p{font-size:14px}
   .nav-item{font-size:14px;padding:10px 11px}
 }
+
+
+/* Stronger phone layout: compact markets and full-width article text */
+@media(max-width:800px){
+  .market-strip{padding:6px 8px 7px!important;margin-bottom:14px!important}
+  .market-heading{margin-bottom:5px!important}
+  .market-grid{gap:4px 5px!important;row-gap:4px!important}
+  .market-item{padding:0 6px!important}
+  .market-item:first-child,.market-item:nth-child(3){padding-left:0!important}
+  .market-item span{font-size:7px!important;line-height:1.1;letter-spacing:.4px!important}
+  .market-item strong{font-size:12px!important;line-height:1.15;margin:1px 0!important}
+  .market-item small{font-size:7px!important;line-height:1.1}
+  /* Remove the second grid column entirely; timestamp/link float in the corner. */
+  .news-card{display:block!important;position:relative;padding:13px 10px!important}
+  .news-card>div:first-child{display:block;width:100%!important;max-width:none!important;min-width:0!important;padding:0!important;margin:0!important}
+  .news-side{position:absolute;top:10px;right:8px;display:flex;align-items:flex-end;gap:2px;width:auto!important;min-width:0!important}
+  .news-side time{font-size:8px;max-width:42px;white-space:normal;text-align:right}
+  .open-link{font-size:15px;padding:2px}
+  .news-card h3{font-size:18px!important;line-height:1.42!important;padding-right:0;margin:9px 0 8px!important}
+  .summary-block{display:block;width:100%!important;max-width:none!important;margin-top:8px;padding:10px 11px!important}
+  .summary-block p{display:block;width:100%!important;max-width:none!important;font-size:15px!important;line-height:1.6!important;white-space:normal;overflow-wrap:anywhere}
+  .nav-item{font-size:15px!important}
+  .nav-item span{font-size:17px!important}
+}
+@media(max-width:440px){
+  .market-strip{padding:5px 7px 6px!important}
+  .market-grid{gap:3px 4px!important;row-gap:3px!important}
+  .market-item strong{font-size:12px!important}
+  .news-card{padding:12px 9px!important}
+  .news-card h3{font-size:18px!important}
+  .summary-block p{font-size:15px!important}
+}
