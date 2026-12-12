@@ -1,7 +1,6 @@
 const DEFAULT_SOURCES = [
  {id:"google-tr",name:"Google Haberler · Türkiye",url:"https://news.google.com/rss?hl=tr&gl=TR&ceid=TR:tr",category:"Türkiye",language:"tr",active:true},
  {id:"google-world",name:"Google Haberler · Dünya",url:"https://news.google.com/rss/headlines/section/topic/WORLD?hl=tr&gl=TR&ceid=TR:tr",category:"Dünya",language:"tr",active:true},
- {id:"aa",name:"Anadolu Ajansı",url:"https://www.aa.com.tr/tr/rss/default?cat=guncel",category:"Türkiye",language:"tr",active:true},
  {id:"bbc-world",name:"BBC News · World",url:"https://feeds.bbci.co.uk/news/world/rss.xml",category:"Dünya",language:"en",active:true},
  {id:"verge",name:"The Verge",url:"https://www.theverge.com/rss/index.xml",category:"Teknoloji",language:"en",active:true},
  {id:"ars",name:"Ars Technica",url:"https://feeds.arstechnica.com/arstechnica/index",category:"Teknoloji",language:"en",active:true},
@@ -15,7 +14,7 @@ const STORE_KEY="haberim.sources.v1";
 const CACHE_KEY="haberim.news.v1";
 const $=id=>document.getElementById(id);
 let sources=loadSources(),allNews=[],visibleCount=15,selectedCategory="Tümü",refreshTimer=null,clockTimer=null;
-function loadSources(){try{const v=JSON.parse(localStorage.getItem(STORE_KEY));return Array.isArray(v)?v:DEFAULT_SOURCES.map(x=>({...x}));}catch{return DEFAULT_SOURCES.map(x=>({...x}));}}
+function loadSources(){try{const v=JSON.parse(localStorage.getItem(STORE_KEY));const list=Array.isArray(v)?v:DEFAULT_SOURCES.map(x=>({...x}));const filtered=list.filter(s=>s.id!=="aa"&&!/anadolu\\s*ajansı/i.test(String(s.name||""))&&!/aa\\.com\\.tr/i.test(String(s.url||"")));if(filtered.length!==list.length)localStorage.setItem(STORE_KEY,JSON.stringify(filtered));return filtered;}catch{return DEFAULT_SOURCES.map(x=>({...x}));}}
 function saveSources(){localStorage.setItem(STORE_KEY,JSON.stringify(sources));}
 function escapeHtml(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function cleanText(html=""){const d=new DOMParser().parseFromString(String(html),"text/html");return (d.body.textContent||"").replace(/\s+/g," ").trim();}
@@ -34,10 +33,13 @@ function makeShortSummary(text){
  return summary;
 }
 function isSportsNews(item){
+ const source=(String(item.source||"")+" "+String(item.sourceId||"")+" "+String(item.link||"")).toLocaleLowerCase("tr-TR");
+ if(source.includes("anadolu ajansı")||source.includes("anadoluajansı")||source.includes("aa.com.tr")||source.includes("source-aa"))return true;
  const category=String(item.category||"").toLocaleLowerCase("tr-TR");
  if(/spor|sports/.test(category))return true;
  const text=(String(item.title||"")+" "+String(item.description||"")).toLocaleLowerCase("tr-TR");
- return /\b(futbol|football|soccer|basketbol|basketball|voleybol|volleyball|tenis|tennis|formula 1|f1|motogp|şampiyonlar ligi|champions league|premier league|süper lig|derbi|transfer|teknik direktör|maç sonucu|maçında|gol attı|gol kralı|milli takım|play-off|playoff)\b|\bspor haber/i.test(text);
+ const terms=/\\b(spor|sports?|futbol|futbolcu|futbolcular|football|soccer|basketbol|basketbolcu|basketball|voleybol|voleybolcu|volleyball|tenis|tenisçi|tennis|formula ?1|f1|motogp|ralli|şampiyonlar ligi|champions league|premier league|süper lig|birinci lig|ikinci lig|derbi|transfer|teknik direktör|antrenör|hakem|maç|karşılaşma|mücadele|galibiyet|mağlubiyet|beraberlik|gol|penaltı|ofsayt|kırmızı kart|sarı kart|kupa|turnuva|play-?off|olimpiyat|paralimpik|milli takım|millî takım|şampiyon|şampiyonluk|puan durumu|fikstür|kadrosu|ilk 11|ilk on bir|spor toto|uefa|fifa|nba|euroleague|voleybol ligi|basketbol ligi)\\b/i;
+ return terms.test(text);
 }
 function parseTurkishNumber(value){const s=String(value??"").trim().replace(/\./g,"").replace(",",".");const n=Number(s);return Number.isFinite(n)?n:null;}
 function money(value){return value==null?"—":new Intl.NumberFormat("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value)+" ₺";}
