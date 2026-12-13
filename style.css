@@ -207,3 +207,6 @@
   scrollbar-width:thin;
   padding-right:7px;
 }
+
+@keyframes refreshTapFlash{0%,100%{filter:brightness(1);transform:scale(1)}25%,75%{filter:brightness(1.8);transform:scale(.9)}50%{filter:brightness(1.35);transform:scale(1.08)}}
+#refreshBtn.tap-feedback{animation:refreshTapFlash .6s ease-in-out 1;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 28%,transparent)}
