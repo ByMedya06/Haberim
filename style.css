@@ -210,3 +210,8 @@
 
 @keyframes refreshTapFlash{0%,100%{filter:brightness(1);transform:scale(1)}25%,75%{filter:brightness(1.8);transform:scale(.9)}50%{filter:brightness(1.35);transform:scale(1.08)}}
 #refreshBtn.tap-feedback{animation:refreshTapFlash .6s ease-in-out 1;box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 28%,transparent)}
+
+/* Yenile düğmesine basıldığını belirgin biçimde göster */
+@keyframes refreshTapFlash{0%,100%{background:var(--panel);color:var(--text);box-shadow:none;transform:scale(1)}20%,70%{background:var(--accent);color:#fff;box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 32%,transparent);transform:scale(.92)}45%{background:var(--accent);color:#fff;box-shadow:0 0 0 8px color-mix(in srgb,var(--accent) 18%,transparent);transform:scale(1.08)}}
+#refreshBtn.tap-feedback{animation:refreshTapFlash .75s ease-in-out 1}
+#refreshBtn.spinning{background:var(--accent);color:#fff}
